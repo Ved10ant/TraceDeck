@@ -8,6 +8,8 @@ COPY apps/api ./apps/api
 
 RUN npm install
 RUN npm run db:generate
+RUN npm run --workspace=@tracedeck/database build
+RUN npm run --workspace=@tracedeck/shared build
 RUN npm run --workspace=@tracedeck/api build
 
 FROM node:22-alpine AS runner

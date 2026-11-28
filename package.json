@@ -7,7 +7,10 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "npm run --workspaces --if-present build",
+    "build:packages": "npm run --workspace=@tracedeck/database db:generate && npm run --workspace=@tracedeck/database build && npm run --workspace=@tracedeck/shared build",
+    "build:worker": "npm run build:packages && npm run --workspace=@tracedeck/worker build",
+    "build:api": "npm run build:packages && npm run --workspace=@tracedeck/api build",
+    "build": "npm run build:packages && npm run --workspaces --if-present build",
     "test": "npm run --workspaces --if-present test",
     "db:generate": "npm run --workspace=@tracedeck/database db:generate",
     "db:push": "npm run --workspace=@tracedeck/database db:push",

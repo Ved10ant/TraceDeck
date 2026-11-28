@@ -52,7 +52,7 @@ export class MonitoringWorkerService {
       statusCode = res.statusCode;
       latencyMs = res.latencyMs;
 
-      if (expectedStatusCodes.includes(statusCode)) {
+      if (statusCode !== undefined && expectedStatusCodes.includes(statusCode)) {
         outcome = "SUCCESS";
       } else {
         outcome = "FAILURE";
