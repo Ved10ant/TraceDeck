@@ -1,45 +1,5 @@
 import type { Metadata } from "next";
-import {
-  Instrument_Sans,
-  Instrument_Serif,
-  Inter,
-  JetBrains_Mono,
-  Space_Grotesk,
-} from "next/font/google";
 import "./globals.css";
-
-const sans = Inter({
-  subsets: ["latin"],
-  variable: "--font-sans",
-  display: "swap",
-});
-
-const heading = Instrument_Sans({
-  subsets: ["latin"],
-  variable: "--font-heading",
-  weight: ["600", "700"],
-  display: "swap",
-});
-
-const serif = Instrument_Serif({
-  subsets: ["latin"],
-  variable: "--font-serif",
-  weight: "400",
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-  display: "swap",
-});
-
-const stat = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-stat",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "TraceDeck — Developer-First API Observability & Incident Management",
@@ -70,10 +30,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${sans.variable} ${heading.variable} ${serif.variable} ${mono.variable} ${stat.variable}`}
-    >
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body className="font-sans antialiased selection:bg-cta/20 selection:text-cta">
         {children}
       </body>
