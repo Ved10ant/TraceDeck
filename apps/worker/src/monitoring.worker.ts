@@ -19,6 +19,90 @@ export interface IncidentEvaluator {
   evaluate(monitorId: string, monitorName: string, failures: number, successes: number): Promise<{ action: string; incidentId?: string }>;
 }
 
+export class DefaultIncidentEvaluator implements IncidentEvaluator {
+  private db: typeof prisma;
+
+  constructor(customPrisma?: typeof prisma) {
+    this.db = customPrisma || prisma;
+  }
+
+  async evaluate(
+    monitorId: string,
+    monitorName: string,
+    failures: number,
+    successes: number
+  ): Promise<{ action: string; incidentId?: string }> {
+    if (failures >= 3) {
+      try {
+        const existing = await this.db.incident.findFirst({
+          where: { monitorId, status: { not: "RESOLVED" } },
+        });
+        if (existing) {
+          return { action: "none", incidentId: existing.id };
+        }
+
+        const incident = await this.db.incident.create({
+          data: {
+            monitorId,
+            title: `${monitorName} is unreachable`,
+            severity: "CRITICAL",
+            status: "INVESTIGATING",
+            startedAt: new Date(),
+          },
+        });
+
+        await this.db.incidentEvent.create({
+          data: {
+            incidentId: incident.id,
+            eventType: "OPENED",
+            message: `Incident auto-opened after ${failures} consecutive check failures.`,
+          },
+        });
+
+        console.log(`[Incident Engine] Auto-opened CRITICAL incident for monitor ${monitorId}`);
+        return { action: "opened", incidentId: incident.id };
+      } catch (err) {
+        return { action: "none" };
+      }
+    }
+
+    if (successes >= 2) {
+      try {
+        const activeIncident = await this.db.incident.findFirst({
+          where: { monitorId, status: { not: "RESOLVED" } },
+        });
+
+        if (!activeIncident) {
+          return { action: "none" };
+        }
+
+        const resolved = await this.db.incident.update({
+          where: { id: activeIncident.id },
+          data: {
+            status: "RESOLVED",
+            resolvedAt: new Date(),
+          },
+        });
+
+        await this.db.incidentEvent.create({
+          data: {
+            incidentId: resolved.id,
+            eventType: "RESOLVED",
+            message: `Incident automatically resolved after ${successes} consecutive successful checks.`,
+          },
+        });
+
+        console.log(`[Incident Engine] Auto-resolved incident for monitor ${monitorId}`);
+        return { action: "resolved", incidentId: resolved.id };
+      } catch (err) {
+        return { action: "none" };
+      }
+    }
+
+    return { action: "none" };
+  }
+}
+
 export class MonitoringWorkerService {
   private db: typeof prisma;
   private worker: Worker<CheckJobPayload> | null = null;
@@ -28,7 +112,7 @@ export class MonitoringWorkerService {
   constructor(customDb?: typeof prisma, customCheck?: typeof safeCheck, incidentEval?: IncidentEvaluator) {
     this.db = customDb || prisma;
     this.customSafeCheck = customCheck;
-    this.incidentEvaluator = incidentEval;
+    this.incidentEvaluator = incidentEval || (customDb ? undefined : new DefaultIncidentEvaluator(this.db));
   }
 
   /**

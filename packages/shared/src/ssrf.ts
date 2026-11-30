@@ -156,8 +156,15 @@ export async function safeCheck(
 
   const latencyMs = Math.round(performance.now() - startTime);
 
-  // Immediately destroy incoming stream to prevent memory exhaustion
-  res.body.destroy();
+  // Immediately discard incoming stream to prevent memory exhaustion and unhandled abort errors
+  try {
+    res.body.on("error", () => {});
+    await res.body.dump();
+  } catch {
+    try {
+      res.body.destroy();
+    } catch {}
+  }
 
   return {
     statusCode: res.statusCode,
